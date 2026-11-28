@@ -69,7 +69,7 @@ function tieLost(ms) {
 
 async function build() {
   const get = async (p) => {
-    const r = await fetch(API + p, { headers: { accept: 'application/json' }, cache: 'no-store' });
+    const r = await fetch(API + p, { headers: { accept: 'application/json' }, cache: 'no-store', signal: typeof AbortSignal !== 'undefined' && AbortSignal.timeout ? AbortSignal.timeout(45000) : undefined });
     if (!r.ok) throw new Error(`${p}: HTTP ${r.status}`);
     return r.json();
   };
@@ -156,7 +156,8 @@ async function build() {
 
   matches.sort((a, b) => new Date(a.utc) - new Date(b.utc));
   const next = matches.find((m) => m.kind === 'fix' && !m.finished && new Date(m.utc).getTime() + 3 * 3600e3 > now) || null;
-  return { updated: new Date().toISOString(), season: '2026/27', status, next: next && next.id, matches };
+  const tab = (t) => t.map((x, i) => ({ pos: i + 1, id: x.teamInfoId || x.teamId, name: x.teamName, short: x.shortName || x.teamName, icon: x.teamIconUrl || null, ...pick(x) }));
+  return { updated: new Date().toISOString(), season: '2026/27', status, next: next && next.id, matches, tables: { bl: tab(blTable), ucl: tab(uclTable) } };
 }
 
 const COMP = { bl: 'Bundesliga', dfb: 'DFB-Pokal', ucl: 'Champions League' };
